@@ -1,63 +1,52 @@
-# Windows-Installation (administrativ abgesichert)
+# Windows-Installation (Chrome Web Store & lokal)
 
-Diese Anleitung beschreibt die administrative Einrichtung und Deinstallation der Chrome-Erweiterung **PIN-Sperre** unter Windows inklusive der unterstützten Chrome-Enterprise-Richtlinien.
+Diese Anleitung beschreibt die administrative Einrichtung und Deinstallation der Chrome-Erweiterung **PIN-Sperre** unter Windows — wahlweise über die **nicht gelistete Chrome-Web-Store-ID** (empfohlen, ohne eigenen Server) oder als **lokale Installation**.
 
 ## 1. Voraussetzungen
 
-- Windows 10 oder Windows 11 mit **Administratorrechten** (für die Installation) und **Standardbenutzerkonto** für den Alltag.
+- Windows 10 oder Windows 11 mit **Administratorrechten** (nur für Installation/Deinstallation) und **Standardbenutzerkonto** für den Alltag.
 - Google Chrome installiert.
-- Entpacktes ZIP-Paket `chrome-pin-lock-v1.0.0.zip`.
 
-## 2. Standard-Installation (alle Windows-PCs, auch ohne Domäne/MDM)
+## 2. Empfohlen: Erzwungene Installation über die Chrome-Web-Store-ID (Doppelklick)
 
-1. Das ZIP-Paket entpacken.
-2. Im Ordner `windows\` **`install-windows.cmd`** per Doppelklick starten (UAC-Rückfrage mit Administratorrechten bestätigen) — oder in einer administrativen PowerShell:
+1. Nach Veröffentlichung der nicht gelisteten Erweiterung im Chrome Web Store die offizielle **32-stellige Erweiterungs-ID** aus der Store-URL kopieren.
+2. Optional für echte 1-Klick-Installation: ID einmalig in `windows\store-config.txt` hinter `EXTENSION_ID=` eintragen.
+3. Im Ordner `windows\` **`install-store-windows.cmd`** per Doppelklick starten (UAC mit Administratorrechten bestätigen) — falls `store-config.txt` leer ist, fragt das Skript die ID interaktiv ab.
+   Alternativ per administrativer PowerShell:
    ```powershell
-   powershell -ExecutionPolicy Bypass -File .\windows\install-windows.ps1
+   powershell -ExecutionPolicy Bypass -File .\windows\install-store-windows.ps1 -ExtensionId "<32-stellige-store-id>"
    ```
-3. Alle Chrome-Fenster vollständig schließen und Chrome neu starten.
-4. In Chrome `chrome://extensions` öffnen, **Entwicklermodus** aktivieren, auf **Entpackte Erweiterung laden** klicken und den schreibgeschützten Ordner wählen:
-   `C:\Program Files\ChromePinLock\extension`
-5. Bei der automatischen Ersteinrichtung eine 6-stellige PIN vergeben und bestätigen.
-6. Zur Prüfung `chrome://policy` öffnen und auf **Richtlinien neu laden** klicken.
+4. Alle Chrome-Fenster vollständig schließen und Chrome neu starten.
+5. Chrome installiert **PIN-Sperre** automatisch direkt aus dem Chrome Web Store (`https://clients2.google.com/service/update2/crx`).
+6. Unter `chrome://policy` und `chrome://extensions` prüfen (Schalter sind ausgegraut und „Von Ihrer Organisation verwaltet“).
 
-## 3. Vollständige Enterprise-Absicherung (Verhinderung von Deaktivierung & Deinstallation)
+## 3. Alternative: Lokale Installation ohne Chrome Web Store
 
-Um zusätzlich zu verhindern, dass Standardbenutzer die Erweiterung in `chrome://extensions` deaktivieren oder entfernen können, benötigt Chrome die Richtlinie `ExtensionInstallForcelist` **auf einem verwalteten Windows-Gerät** (Active Directory, Microsoft Entra ID, Intune/MDM oder Chrome Enterprise Core / CBCM) sowie eine signierte `.crx`-Datei samt `updates.xml` über `https://` (oder internes `http://`):
+1. Im Ordner `windows\` **`install-windows.cmd`** per Doppelklick als Administrator starten.
+2. Chrome vollständig schließen und neu starten.
+3. Unter `chrome://extensions` den **Entwicklermodus** aktivieren, **Entpackte Erweiterung laden** wählen und den schreibgeschützten Ordner `C:\Program Files\ChromePinLock\extension` auswählen.
+4. Optional für verwaltete Firmen-PCs mit eigenem internen Webserver: `install-windows.ps1 -ExtensionId "<ID>" -UpdateUrl "https://.../updates.xml"` (Vorlage: `windows\updates.xml.template`).
 
-1. Erweiterung in Chrome unter `chrome://extensions` → **Erweiterung packen** als `.crx` erzeugen und die 32-stellige Erweiterungs-ID notieren.
-2. `.crx`-Datei und angepasste `windows\updates.xml.template` (als `updates.xml`) auf einem internen Webserver bereitstellen.
-3. Administrative PowerShell ausführen:
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\windows\install-windows.ps1 `
-     -ExtensionId "<32-stellige-extension-id>" `
-     -UpdateUrl "https://intranet.example.local/chrome-pin-lock/updates.xml"
-   ```
-4. Chrome vollständig neu starten und unter `chrome://policy` sowie `chrome://extensions` prüfen (Schalter sind ausgegraut und als „Von Ihrer Organisation verwaltet“ markiert).
+## 4. Wirksamkeit der Richtlinien & Absicherung des PIN-Speichers
 
-## 4. Wirksamkeit der Richtlinien & technische Grenzen von Chrome
-
-| Richtlinie (`HKLM\SOFTWARE\Policies\Google\Chrome`) | Wert | Wirkung | Standalone-PC (ohne AD/MDM) | Verwalteter PC (AD / Entra ID / MDM / CBCM) |
+| Richtlinie (`HKLM\SOFTWARE\Policies\Google\Chrome`) | Wert | Wirkung | Standalone-PC (ohne AD/MDM/CBCM) | Verwalteter PC (AD / Entra ID / MDM / CBCM) |
 |---|---|---|---|---|
-| `IncognitoModeAvailability` | `1` | Inkognitomodus vollständig deaktiviert | Wirksam | Wirksam |
-| `BrowserGuestModeEnabled` | `0` | Gastmodus vollständig deaktiviert | Wirksam | Wirksam |
-| `BrowserAddPersonEnabled` | `0` | Hinzufügen neuer Profile deaktiviert | Wirksam | Wirksam |
-| `ProfilePickerOnStartupAvailability` | `1` | Profilauswahl beim Start deaktiviert | Wirksam | Wirksam |
-| `ExtensionInstallForcelist` | `<ID>;<URL>` | Erzwingt Installation; verhindert Deaktivierung & Deinstallation | **Von Chrome blockiert/ignoriert** (Malware-Schutz für Off-Store-Erweiterungen; keine `file://`-URLs) | **Wirksam** (mit `http(s)://`-`updates.xml`) |
-| `ExtensionDeveloperModeSettings` | `1` | Sperrt Entwicklermodus unter `chrome://extensions` | Nicht aktiv bei entpackter Installation | **Wirksam** (im Force-Install-Modus aktiv) |
+| `ExtensionInstallForcelist` | `<Store-ID>;https://clients2.google.com/service/update2/crx` | Installiert automatisch; verhindert Deaktivierung & Deinstallation durch Standardbenutzer | Kann von Chrome auf nicht-verwalteten Geräten ignoriert werden (`chrome://policy` prüfen) | **Wirksam** |
+| `ExtensionDeveloperModeSettings` | `1` | Sperrt Entwicklermodus unter `chrome://extensions` | Nur im Force-Install-Modus aktiv | **Wirksam** |
+| `DeveloperToolsAvailability` | `0` (`2` mit `-BlockAllDevTools`) | Sperrt DevTools, Konsole und `chrome.debugger` für erzwungene Erweiterungen → **verhindert In-Browser-Manipulation von `chrome.storage.local` (PIN-Hash & Backoff)** | Nur für per Policy erzwungene Erweiterungen wirksam | **Wirksam** |
+| `IncognitoModeAvailability` | `1` | Inkognitomodus vollständig deaktiviert | **Wirksam** | **Wirksam** |
+| `BrowserGuestModeEnabled` | `0` | Gastmodus vollständig deaktiviert | **Wirksam** | **Wirksam** |
+| `BrowserAddPersonEnabled` | `0` | Hinzufügen neuer Profile deaktiviert | **Wirksam** | **Wirksam** |
+| `ProfilePickerOnStartupAvailability` | `1` | Profilauswahl beim Start deaktiviert | **Wirksam** | **Wirksam** |
 
-**Ehrliche technische Grenzen:**
+**Ehrliche technische Grenzen von Chrome:**
 
-- **Kein Force-Install auf nicht-verwalteten Standalone-PCs:** Chrome blockiert `ExtensionInstallForcelist` für externe (Off-Store-)Erweiterungen bewusst, wenn Windows weder in Active Directory / Entra ID / MDM noch in Chrome Enterprise Core eingebunden ist. Ohne diese Einbindung kann Chrome das Deaktivieren oder Entfernen einer manuell geladenen Erweiterung durch den Benutzer technisch nicht verhindern (die Dateien unter `C:\Program Files\ChromePinLock` bleiben jedoch per NTFS-ACL vor Änderungen geschützt).
-- **Administratorrechte:** Ein Benutzer mit lokalen Windows-Administratorrechten kann Registry-Richtlinien jederzeit ändern oder entfernen. Für wirksamen Schutz muss im Alltag ein Standardbenutzerkonto verwendet werden.
-- **Weitere Browser / Chrome-Startparameter:** Ein Standardbenutzer könnte grundsätzlich einen anderen installierten Browser nutzen oder Chrome mit einem eigenen `--user-data-dir` starten, sofern dies nicht auf Windows-Ebene (z. B. AppLocker/WDAC) eingeschränkt ist.
-- **Systemschutz:** Die Erweiterung ersetzt keine Windows-Benutzerkontentrennung, Bildschirmsperre (`Win + L`) oder BitLocker-Verschlüsselung.
+- **Manipulation des PIN-Speichers auf Dateiebene:** `DeveloperToolsAvailability = 0` blockiert die Manipulation von `chrome.storage.local` innerhalb von Chrome zuverlässig. Da Chrome jedoch unter dem Windows-Benutzerkonto läuft und laufend Sperrzustände (`savedUrls`, `backoff`) nach `%LocalAppData%\Google\Chrome\User Data\...\Local Extension Settings\<ID>` schreiben muss, kann dieser Profilordner technisch nicht per NTFS für den laufenden Benutzer schreibgeschützt werden. Wer direkten Dateisystemzugriff auf sein eigenes Windows-Benutzerprofil hat, kann Profildaten auf Dateiebene löschen.
+- **Verwaltetes Gerät für `ExtensionInstallForcelist`:** Chrome prüft auf Windows bei sensiblen Richtlinien, ob das Gerät verwaltet ist (Active Directory, Entra ID, Intune/MDM oder kostenloses Chrome Enterprise Core / CBCM).
+- **Administratorrechte & weitere Browser:** Lokale Administratoren können Registry-Richtlinien ändern; andere installierte Browser oder `--user-data-dir` erfordern OS-Maßnahmen (Standardbenutzerkonto, AppLocker/WDAC, `Win + L`).
 
-## 5. Administrative Deinstallation
+## 5. Administrative Deinstallation (für Store- und lokale Installation)
 
-1. Im Ordner `windows\` **`uninstall-windows.cmd`** per Doppelklick starten (als Administrator) — oder per PowerShell:
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\windows\uninstall-windows.ps1
-   ```
-2. Das Skript entfernt ausschließlich die von `PIN-Sperre` gesetzten Richtlinienwerte (fremde Einträge in `ExtensionInstallForcelist` bleiben unberührt) sowie den Ordner `C:\Program Files\ChromePinLock`.
-3. Alle Chrome-Fenster vollständig schließen und neu starten. Falls die Erweiterung zuvor manuell entpackt geladen wurde, zusätzlich unter `chrome://extensions` entfernen.
+1. Im Ordner `windows\` **`uninstall-windows.cmd`** per Doppelklick als Administrator starten (oder `powershell -ExecutionPolicy Bypass -File .\windows\uninstall-windows.ps1`).
+2. Das Skript entfernt anhand von `C:\Program Files\ChromePinLock\install-state.json` ausschließlich die von `PIN-Sperre` gesetzten Richtlinien (inkl. `ExtensionInstallForcelist`-Eintrag und `DeveloperToolsAvailability`), lässt fremde Unternehmens-Richtlinien unberührt und löscht `C:\Program Files\ChromePinLock`.
+3. Alle Chrome-Fenster vollständig schließen und neu starten. Bei erzwungener Store-Installation entfernt Chrome die Erweiterung automatisch; bei manueller entpackter Installation zusätzlich unter `chrome://extensions` entfernen.
