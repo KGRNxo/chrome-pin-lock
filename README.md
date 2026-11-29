@@ -16,6 +16,10 @@ Eine schlanke, rein lokale Chrome-Erweiterung (HTML, CSS, JavaScript ohne Framew
 
 ## Lokale Installation unter Windows (`chrome://extensions`)
 
+Für eine administrativ abgesicherte Windows-Installation mit Chrome-Enterprise-Richtlinien (gegen Inkognitomodus, Gastmodus, zusätzliche Profile sowie optional `ExtensionInstallForcelist`) und Deinstallation siehe **[WINDOWS-INSTALLATION.md](WINDOWS-INSTALLATION.md)** sowie die Skripte im Ordner `windows/`.
+
+Für eine einfache manuelle Installation im Entwicklermodus:
+
 1. Die ZIP-Datei `dist/chrome-pin-lock-v1.0.0.zip` in einen festen lokalen Ordner entpacken (z. B. `C:\Tools\chrome-pin-lock`).
 2. In Chrome `chrome://extensions` öffnen.
 3. Oben rechts den **Entwicklermodus** aktivieren.

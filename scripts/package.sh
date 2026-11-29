@@ -22,6 +22,12 @@ zip -r -q "$OUT_ZIP" \
   icons/icon-16.png \
   icons/icon-32.png \
   icons/icon-48.png \
-  icons/icon-128.png
+  icons/icon-128.png \
+  WINDOWS-INSTALLATION.md \
+  windows/install-windows.ps1 \
+  windows/install-windows.cmd \
+  windows/uninstall-windows.ps1 \
+  windows/uninstall-windows.cmd \
+  windows/updates.xml.template
 
 echo "Created $OUT_ZIP"
