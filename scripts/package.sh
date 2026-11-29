@@ -3,13 +3,32 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIST_DIR="$ROOT_DIR/dist"
-OUT_ZIP="$DIST_DIR/chrome-pin-lock-v1.0.0.zip"
+CWS_ZIP="$DIST_DIR/chrome-pin-lock-cws-v1.0.0.zip"
+LOCAL_ZIP="$DIST_DIR/chrome-pin-lock-v1.0.0.zip"
 
 mkdir -p "$DIST_DIR"
-rm -f "$OUT_ZIP"
+rm -f "$CWS_ZIP" "$LOCAL_ZIP"
 
 cd "$ROOT_DIR"
-zip -r -q "$OUT_ZIP" \
+
+# 1. Chrome-Web-Store-Upload-Paket (ausschließlich Laufzeitdateien der Erweiterung)
+zip -r -q "$CWS_ZIP" \
+  manifest.json \
+  background.js \
+  lock.html \
+  lock.js \
+  options.html \
+  options.js \
+  styles.css \
+  lib/crypto.js \
+  lib/policy.js \
+  icons/icon-16.png \
+  icons/icon-32.png \
+  icons/icon-48.png \
+  icons/icon-128.png
+
+# 2. Lokales Windows-Komplettpaket (Erweiterung + Windows-Installations-/Deinstallationsskripte)
+zip -r -q "$LOCAL_ZIP" \
   manifest.json \
   background.js \
   lock.html \
@@ -23,11 +42,16 @@ zip -r -q "$OUT_ZIP" \
   icons/icon-32.png \
   icons/icon-48.png \
   icons/icon-128.png \
+  PRIVACY.md \
   WINDOWS-INSTALLATION.md \
+  windows/install-store-windows.ps1 \
+  windows/install-store-windows.cmd \
+  windows/store-config.txt \
   windows/install-windows.ps1 \
   windows/install-windows.cmd \
   windows/uninstall-windows.ps1 \
   windows/uninstall-windows.cmd \
   windows/updates.xml.template
 
-echo "Created $OUT_ZIP"
+echo "Created $CWS_ZIP"
+echo "Created $LOCAL_ZIP"

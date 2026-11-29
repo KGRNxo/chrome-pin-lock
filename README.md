@@ -14,9 +14,10 @@ Eine schlanke, rein lokale Chrome-Erweiterung (HTML, CSS, JavaScript ohne Framew
 - **Progressive Wartezeiten** bei Falscheingaben (0 s, 0 s, 5 s, 15 s, 30 s, 60 s, 5 Min., 15 Min.), persistent in `chrome.storage.local`
 - **Minimalistischer Dark-Mode-Sperrbildschirm** mit vollständiger Tastaturbedienung (`0–9`, `Backspace`, `Escape`, `Enter`, Einfügen)
 
-## Lokale Installation unter Windows (`chrome://extensions`)
+## Installation & Chrome Web Store
 
-Für eine administrativ abgesicherte Windows-Installation mit Chrome-Enterprise-Richtlinien (gegen Inkognitomodus, Gastmodus, zusätzliche Profile sowie optional `ExtensionInstallForcelist`) und Deinstallation siehe **[WINDOWS-INSTALLATION.md](WINDOWS-INSTALLATION.md)** sowie die Skripte im Ordner `windows/`.
+- **Chrome Web Store (nicht gelistet):** Upload-fertiges Store-Paket `dist/chrome-pin-lock-cws-v1.0.0.zip`, Store-Texte (`store/LISTING-DE.md`, `store/LISTING-EN.md`), Grafiken (`store/assets/`), Datenschutzerklärung ([PRIVACY.md](PRIVACY.md)) und Richtlinien-Checkliste ([store/CWS-SUBMISSION-CHECKLIST.md](store/CWS-SUBMISSION-CHECKLIST.md)).
+- **Windows (Store-Force-Install & lokal):** Siehe **[WINDOWS-INSTALLATION.md](WINDOWS-INSTALLATION.md)** sowie die Doppelklick-Skripte in `windows/` (`install-store-windows.cmd`, `install-windows.cmd`, `uninstall-windows.cmd`).
 
 Für eine einfache manuelle Installation im Entwicklermodus:
 

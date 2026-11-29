@@ -1,0 +1,6 @@
+# Trage hier nach der Veröffentlichung im Chrome Web Store die offizielle
+# 32-stellige Erweiterungs-ID ein (nur Kleinbuchstaben a-p), damit
+# install-store-windows.cmd ohne Rückfrage per Doppelklick installiert.
+# Beispiel:
+# EXTENSION_ID=abcdefghijklmnopabcdefghijklmnop
+EXTENSION_ID=

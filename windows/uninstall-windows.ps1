@@ -53,7 +53,8 @@ $defaultPolicies = @(
     'BrowserGuestModeEnabled',
     'BrowserAddPersonEnabled',
     'ProfilePickerOnStartupAvailability',
-    'ExtensionDeveloperModeSettings'
+    'ExtensionDeveloperModeSettings',
+    'DeveloperToolsAvailability'
 )
 
 $policiesToRemove = $defaultPolicies
