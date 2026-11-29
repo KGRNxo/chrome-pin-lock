@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Browser gesperrt – PIN-Sperre</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="page-center">
+    <section class="panel" aria-labelledby="lock-title">
+      <div id="brand-mark" class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="11" width="16" height="10" rx="2.5"></rect>
+          <path d="M8 11V7.5a4 4 0 0 1 8 0V11"></path>
+        </svg>
+      </div>
+
+      <h1 id="lock-title" class="text-center">Browser gesperrt</h1>
+      <p id="lock-subtitle" class="subtitle text-center">6-stellige PIN eingeben, um alle Tabs freizugeben.</p>
+
+      <form id="pin-form" class="pin-form" novalidate>
+        <div id="pin-wrapper" class="pin-wrapper" role="group" aria-label="6-stellige PIN">
+          <input
+            id="pin-input"
+            class="pin-native-input"
+            type="password"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            maxlength="6"
+            autocomplete="off"
+            aria-label="6-stellige PIN"
+            autofocus
+          >
+          <span class="pin-slot" data-slot="0" aria-hidden="true"></span>
+          <span class="pin-slot" data-slot="1" aria-hidden="true"></span>
+          <span class="pin-slot" data-slot="2" aria-hidden="true"></span>
+          <span class="pin-slot" data-slot="3" aria-hidden="true"></span>
+          <span class="pin-slot" data-slot="4" aria-hidden="true"></span>
+          <span class="pin-slot" data-slot="5" aria-hidden="true"></span>
+        </div>
+
+        <p id="status-line" class="status-line" role="status" aria-live="polite"></p>
+
+        <div class="actions">
+          <button id="submit-btn" type="submit" class="btn btn-primary">Entsperren</button>
+          <button id="reset-step-btn" type="button" class="btn btn-ghost hidden">Neu eingeben</button>
+        </div>
+      </form>
+
+      <div id="setup-done-actions" class="actions hidden">
+        <button id="continue-btn" type="button" class="btn btn-primary">Weiter zum Browser</button>
+        <button id="open-options-btn" type="button" class="btn btn-secondary">Einstellungen öffnen</button>
+      </div>
+
+      <p id="keyboard-hint" class="keyboard-hint">
+        <span class="kbd">0–9</span> Eingabe · <span class="kbd">⌫</span> Löschen · <span class="kbd">Esc</span> Zurücksetzen
+      </p>
+    </section>
+  </main>
+
+  <script type="module" src="lock.js"></script>
+</body>
+</html>

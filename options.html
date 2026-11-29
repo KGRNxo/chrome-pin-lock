@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Einstellungen – PIN-Sperre</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="page-center">
+    <!-- PIN Gate -->
+    <section id="gate-panel" class="panel" aria-labelledby="gate-title">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="11" width="16" height="10" rx="2.5"></rect>
+          <path d="M8 11V7.5a4 4 0 0 1 8 0V11"></path>
+        </svg>
+      </div>
+
+      <h1 id="gate-title" class="text-center">Einstellungen geschützt</h1>
+      <p class="subtitle text-center">Aktuelle 6-stellige PIN eingeben, um Einstellungen zu ändern.</p>
+
+      <form id="gate-form" class="pin-form" novalidate>
+        <div id="gate-pin-wrapper" class="pin-wrapper" role="group" aria-label="Aktuelle 6-stellige PIN">
+          <input
+            id="gate-pin-input"
+            class="pin-native-input"
+            type="password"
+            inputmode="numeric"
+            pattern="[0-9]*"
+            maxlength="6"
+            autocomplete="off"
+            aria-label="Aktuelle 6-stellige PIN"
+            autofocus
+          >
+          <span class="pin-slot" data-slot="0" aria-hidden="true"></span>
+          <span class="pin-slot" data-slot="1" aria-hidden="true"></span>
+          <span class="pin-slot" data-slot="2" aria-hidden="true"></span>
+          <span class="pin-slot" data-slot="3" aria-hidden="true"></span>
+          <span class="pin-slot" data-slot="4" aria-hidden="true"></span>
+          <span class="pin-slot" data-slot="5" aria-hidden="true"></span>
+        </div>
+
+        <p id="gate-status" class="status-line" role="status" aria-live="polite"></p>
+
+        <div class="actions">
+          <button id="gate-submit-btn" type="submit" class="btn btn-primary">Freigeben</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Unlocked Settings -->
+    <section id="settings-panel" class="panel panel-wide hidden" aria-labelledby="settings-title">
+      <div class="settings-header">
+        <div>
+          <h1 id="settings-title">PIN-Sperre Einstellungen</h1>
+          <p class="subtitle">Lokal gespeichert, ohne Cloud oder Telemetrie.</p>
+        </div>
+        <button id="lock-now-btn" type="button" class="btn btn-secondary">Jetzt sperren</button>
+      </div>
+
+      <div class="section">
+        <h2>Automatische Sperrung</h2>
+        <p class="section-desc">Sperrt alle Fenster und Tabs nach einer wählbaren Inaktivitätszeit.</p>
+
+        <form id="auto-lock-form" novalidate>
+          <div class="field">
+            <label for="auto-lock-select">Inaktivität bis zur Sperrung</label>
+            <select id="auto-lock-select" class="select-input">
+              <option value="0">Deaktiviert</option>
+              <option value="1">Nach 1 Minute</option>
+              <option value="3">Nach 3 Minuten</option>
+              <option value="5">Nach 5 Minuten</option>
+              <option value="10">Nach 10 Minuten</option>
+              <option value="15">Nach 15 Minuten</option>
+              <option value="30">Nach 30 Minuten</option>
+              <option value="60">Nach 60 Minuten</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label class="checkbox-row">
+              <input id="screen-lock-checkbox" type="checkbox">
+              <span>Auch beim Sperren des Windows-Bildschirms sperren</span>
+            </label>
+          </div>
+
+          <div class="actions actions-row">
+            <button id="save-settings-btn" type="submit" class="btn btn-primary">Speichern</button>
+          </div>
+          <p id="settings-feedback" class="inline-feedback" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+
+      <div class="section">
+        <h2>PIN ändern</h2>
+        <p class="section-desc">Vergib eine neue 6-stellige numerische PIN. Sie wird ausschließlich als PBKDF2-SHA256-Hash gespeichert.</p>
+
+        <form id="change-pin-form" novalidate>
+          <div class="pin-row-grid">
+            <div class="field">
+              <label for="new-pin-input">Neue PIN</label>
+              <input
+                id="new-pin-input"
+                class="text-input"
+                type="password"
+                inputmode="numeric"
+                pattern="[0-9]*"
+                maxlength="6"
+                autocomplete="off"
+                placeholder="6 Ziffern"
+              >
+            </div>
+            <div class="field">
+              <label for="confirm-pin-input">Neue PIN bestätigen</label>
+              <input
+                id="confirm-pin-input"
+                class="text-input"
+                type="password"
+                inputmode="numeric"
+                pattern="[0-9]*"
+                maxlength="6"
+                autocomplete="off"
+                placeholder="Wiederholen"
+              >
+            </div>
+          </div>
+
+          <div class="actions actions-row">
+            <button id="change-pin-btn" type="submit" class="btn btn-primary">PIN aktualisieren</button>
+          </div>
+          <p id="pin-feedback" class="inline-feedback" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+
+      <div class="section">
+        <h2>Technische Hinweise</h2>
+        <div class="notice-box">
+          Diese Erweiterung schützt innerhalb der Chrome-Erweiterungs-APIs durch Umleitung aller Tabs statt manipulierbarer Overlays.
+          Für zusätzlichen Schutz im Inkognito-Modus aktiviere „Im Inkognitomodus zulassen“ unter <strong>chrome://extensions</strong>.
+          Personen mit lokalem Windows-Dateisystemzugriff auf das Chrome-Profil können Erweiterungen technisch außerhalb von Chrome entfernen.
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>
