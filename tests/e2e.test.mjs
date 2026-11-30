@@ -546,7 +546,7 @@ test('full E2E suite in real Chromium: setup, multi-window lock/unlock, backoff,
       return tabs.length >= 2 && tabs.every(t => isLockedUrl(t.url)) && tabs.filter(t => t.url === gateUrl).length === 1;
     }, { label: 'all tabs locked before locked-shutdown test' });
 
-    const lockedSessionUrls = await sw.eval('chrome.tabs.query({}).then(ts => ts.map(t => t.url).filter(u => !u.endsWith('?gate=1')))');
+    const lockedSessionUrls = await sw.eval(`chrome.tabs.query({}).then(ts => ts.map(t => t.url).filter(u => !u.endsWith('?gate=1')))`);
     sw.close();
     await chrome.shutdownCleanly();
     await chrome.launch();
