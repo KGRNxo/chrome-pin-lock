@@ -6,6 +6,7 @@ Eine schlanke, rein lokale Chrome-Erweiterung (HTML, CSS, JavaScript ohne Framew
 
 - **6-stellige numerische PIN** mit Ersteinrichtung und Bestätigung
 - **Automatische Sperrung bei jedem Browserstart** (Sitzungsstatus in `chrome.storage.session`, das bei Browserneustarts automatisch geleert wird)
+- **Separates Sperrfenster** im Vollbild-Popup ohne Tab- und Lesezeichenleiste; reguläre Fenster werden minimiert und nach der PIN-Eingabe wiederhergestellt.
 - **Sperrung aller vorhandenen und neu geöffneten Fenster und Tabs** durch echte Tab-Umleitung auf `lock.html` statt leicht manipulierbarer Seiten-Overlays
 - **Einmalige Freigabe** aller gesperrten Tabs inklusive Wiederherstellung der ursprünglichen URLs (auch über Browserneustarts mit Sitzungswiederherstellung hinweg)
 - **Manuelle Sperrung** per Klick auf das Erweiterungssymbol
@@ -16,12 +17,12 @@ Eine schlanke, rein lokale Chrome-Erweiterung (HTML, CSS, JavaScript ohne Framew
 
 ## Installation & Chrome Web Store
 
-- **Chrome Web Store (nicht gelistet):** Upload-fertiges Store-Paket `dist/chrome-pin-lock-cws-v1.0.0.zip`, Store-Texte (`store/LISTING-DE.md`, `store/LISTING-EN.md`), Grafiken (`store/assets/`), Datenschutzerklärung ([PRIVACY.md](PRIVACY.md)) und Richtlinien-Checkliste ([store/CWS-SUBMISSION-CHECKLIST.md](store/CWS-SUBMISSION-CHECKLIST.md)).
+- **Chrome Web Store (nicht gelistet):** Upload-fertiges Store-Paket `dist/chrome-pin-lock-cws-v1.1.0.zip`, Store-Texte (`store/LISTING-DE.md`, `store/LISTING-EN.md`), Grafiken (`store/assets/`), Datenschutzerklärung ([PRIVACY.md](PRIVACY.md)) und Richtlinien-Checkliste ([store/CWS-SUBMISSION-CHECKLIST.md](store/CWS-SUBMISSION-CHECKLIST.md)).
 - **Windows (Store-Force-Install & lokal):** Siehe **[WINDOWS-INSTALLATION.md](WINDOWS-INSTALLATION.md)** sowie die Doppelklick-Skripte in `windows/` (`install-store-windows.cmd`, `install-windows.cmd`, `uninstall-windows.cmd`).
 
 Für eine einfache manuelle Installation im Entwicklermodus:
 
-1. Die ZIP-Datei `dist/chrome-pin-lock-v1.0.0.zip` in einen festen lokalen Ordner entpacken (z. B. `C:\Tools\chrome-pin-lock`).
+1. Die ZIP-Datei `dist/chrome-pin-lock-v1.1.0.zip` in einen festen lokalen Ordner entpacken (z. B. `C:\Tools\chrome-pin-lock`).
 2. In Chrome `chrome://extensions` öffnen.
 3. Oben rechts den **Entwicklermodus** aktivieren.
 4. Auf **Entpackte Erweiterung laden** klicken und den entpackten Ordner auswählen.
@@ -42,6 +43,7 @@ Chrome-Erweiterungen laufen innerhalb der Browser-Sandbox. Daraus ergeben sich u
 
 - **Inkognito-Fenster** werden nur geschützt, wenn *Im Inkognitomodus zulassen* manuell aktiviert wurde.
 - **OS- und Profilzugriff**: Wer lokalen Dateisystemzugriff auf das Windows-Benutzerkonto oder den Chrome-Profilordner hat, kann Chrome mit `--disable-extensions` starten, Erweiterungsdateien entfernen oder Profildaten direkt auslesen.
+- **Fensterdarstellung:** Chrome kann beim Start oder beim Wiederherstellen eines Fensters kurz seine Oberfläche anzeigen, bevor die Erweiterung reagiert. Vollbild und Popup sind keine Betriebssystem-Sperre; Chrome kann sie verlassen oder die Erweiterung deaktivieren. Ursprüngliche Fensterzustände werden innerhalb der laufenden Browsersitzung gespeichert.
 - **Spezialfenster**: Abgetrennte Chrome-DevTools-Fenster (`devtools://`) werden nicht umgeleitet.
 
 Die Erweiterung schützt zuverlässig gegen spontane und alltägliche Zugriffe auf geöffnete Browser-Sitzungen, ersetzt aber keine Betriebssystem-Kontosperre (`Win + L`) oder Festplattenverschlüsselung.
