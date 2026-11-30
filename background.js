@@ -12,6 +12,7 @@ import {
 } from './lib/policy.js';
 
 const LOCK_PAGE_BASE = chrome.runtime.getURL('lock.html');
+const GATE_URL = `${LOCK_PAGE_BASE}?gate=1`;
 const EXT_ORIGIN = new URL(LOCK_PAGE_BASE).origin;
 
 const LOCAL_KEYS = {
@@ -24,6 +25,7 @@ const LOCAL_KEYS = {
 const SESSION_KEYS = {
   UNLOCKED: 'unlocked',
   TAB_SLOTS: 'tabSlots',
+  WINDOW_LOCK: 'windowLock',
 };
 
 // Serialize state-mutating operations to prevent race conditions across concurrent tab events.
@@ -35,6 +37,130 @@ function enqueue(fn) {
 }
 
 const inFlightTabLocks = new Set();
+
+// Keep window changes ordered with unlocking; Chrome events may arrive during any API call.
+let presentationQueue = Promise.resolve();
+function present(fn) {
+  const next = presentationQueue.then(fn, fn);
+  presentationQueue = next.catch(() => {});
+  return next;
+}
+
+async function getWindowLock() {
+  const data = await chrome.storage.session.get(SESSION_KEYS.WINDOW_LOCK);
+  return data[SESSION_KEYS.WINDOW_LOCK] || { gateId: null, windows: {}, focusedId: null };
+}
+
+async function saveWindowLock(state) {
+  await chrome.storage.session.set({ [SESSION_KEYS.WINDOW_LOCK]: state });
+}
+
+function gateTab(win) {
+  return (win.tabs || []).find(t => (t.pendingUrl || t.url) === GATE_URL);
+}
+
+function findGate(windows, state) {
+  return windows.find(w => w.type === 'popup' && w.id === state.gateId)
+    || windows.find(w => w.type === 'popup' && gateTab(w));
+}
+
+async function ensureLockWindow(forceFocus = false) {
+  if (!(await isLocked())) return;
+  const windows = await chrome.windows.getAll({ populate: true, windowTypes: ['normal', 'popup'] });
+  const state = await getWindowLock();
+  let gate = findGate(windows, state);
+  const ordinary = windows.filter(w => w.id !== gate?.id);
+  if (!gate && !ordinary.length) return;
+
+  // Persist original states before minimizing. Session storage survives MV3 worker suspension.
+  for (const win of ordinary) {
+    if (typeof win.id !== 'number') continue;
+    if (!(win.id in state.windows)) state.windows[win.id] = win.state || 'normal';
+    if (win.focused && state.focusedId === null) state.focusedId = win.id;
+  }
+  await saveWindowLock(state);
+
+  if (!gate) {
+    // A fullscreen popup has no tab strip, address bar or bookmarks bar.
+    // Keep normal windows available as a fallback if popup creation is rejected.
+    try {
+      gate = await chrome.windows.create({ url: GATE_URL, type: 'popup', state: 'fullscreen', focused: true });
+    } catch {
+      try {
+        gate = await chrome.windows.create({ url: GATE_URL, type: 'popup', focused: true });
+      } catch {
+        return;
+      }
+    }
+    if (typeof gate?.id !== 'number') return;
+    state.gateId = gate.id;
+    await saveWindowLock(state);
+  } else {
+    state.gateId = gate.id;
+    await saveWindowLock(state);
+    if (!gateTab(gate)) {
+      const tab = (gate.tabs || [])[0];
+      try {
+        if (typeof tab?.id === 'number') await chrome.tabs.update(tab.id, { url: GATE_URL });
+        else await chrome.tabs.create({ windowId: gate.id, url: GATE_URL });
+      } catch {
+        return;
+      }
+    }
+  }
+
+  for (const win of ordinary) {
+    if (typeof win.id !== 'number' || win.state === 'minimized') continue;
+    try {
+      await chrome.windows.update(win.id, { state: 'minimized' });
+    } catch {
+      // Window may already have been closed.
+    }
+  }
+
+  // Do not repeatedly steal focus from other Windows applications.
+  const needsFocus = forceFocus || ordinary.some(w => w.focused);
+  if (gate.state !== 'fullscreen' || (needsFocus && !gate.focused)) {
+    try {
+      await chrome.windows.update(gate.id, {
+        state: 'fullscreen',
+        ...(needsFocus ? { focused: true } : {}),
+      });
+    } catch {
+      // Popup mode remains available if fullscreen is unsupported.
+    }
+  }
+}
+
+async function restoreWindows() {
+  const state = await getWindowLock();
+  const windows = await chrome.windows.getAll({ populate: true, windowTypes: ['normal', 'popup'] });
+  const gate = findGate(windows, state);
+  const ordinary = windows.filter(w => w.id !== gate?.id);
+  let visible = false;
+  for (const win of ordinary) {
+    const original = state.windows[win.id] || 'normal';
+    if (original === 'minimized') continue;
+    try {
+      await chrome.windows.update(win.id, { state: original });
+      visible = true;
+    } catch {
+      // Window may have been closed during restoration.
+    }
+  }
+  const preferred = ordinary.find(w => w.id === state.focusedId && state.windows[w.id] !== 'minimized')
+    || ordinary.find(w => state.windows[w.id] !== 'minimized') || ordinary[0];
+  if (preferred) {
+    try {
+      await chrome.windows.update(preferred.id, visible ? { focused: true } : { state: 'normal', focused: true });
+    } catch { /* Window may have been closed. */ }
+  } else {
+    // A restored popup may be the only window after a browser restart.
+    await chrome.windows.create({ type: 'normal', focused: true });
+  }
+  if (gate) await chrome.windows.remove(gate.id).catch(() => {});
+  await chrome.storage.session.remove(SESSION_KEYS.WINDOW_LOCK);
+}
 
 async function getLocalState() {
   const data = await chrome.storage.local.get([
@@ -112,7 +238,7 @@ async function lockSingleTab(tab) {
   }
 
   const candidateUrl = tab.pendingUrl || tab.url || '';
-  if (shouldSkipLockingUrl(candidateUrl)) {
+  if (candidateUrl === GATE_URL || shouldSkipLockingUrl(candidateUrl)) {
     return;
   }
 
@@ -170,14 +296,23 @@ async function lockSingleTab(tab) {
   }
 }
 
-async function enforceLockAllTabs() {
-  if (!(await isLocked())) {
-    await updateActionIndicator();
-    return;
-  }
+async function enforceLockedPresentation(forceFocus = false) {
+  if (!(await isLocked())) return;
+  // Hide regular browser chrome before redirecting its tabs.
+  await ensureLockWindow(forceFocus);
   await updateActionIndicator();
   const tabs = await chrome.tabs.query({});
-  await Promise.all(tabs.map((tab) => lockSingleTab(tab)));
+  await Promise.all(tabs.map(tab => lockSingleTab(tab)));
+}
+
+function enforceLockAllTabs(forceFocus = false) {
+  return present(async () => {
+    if (await isLocked()) {
+      await enforceLockedPresentation(forceFocus);
+    } else {
+      await updateActionIndicator();
+    }
+  });
 }
 
 async function lockBrowser() {
@@ -185,12 +320,15 @@ async function lockBrowser() {
   if (!pinConfig) {
     return { ok: false, error: 'NO_PIN' };
   }
-  await chrome.storage.session.set({ [SESSION_KEYS.UNLOCKED]: false });
-  await enforceLockAllTabs();
-  return { ok: true };
+  return present(async () => {
+    await chrome.storage.session.set({ [SESSION_KEYS.UNLOCKED]: false });
+    await enforceLockedPresentation(true);
+    return { ok: true };
+  });
 }
 
 async function unlockBrowser() {
+  return present(async () => {
   await chrome.storage.session.set({ [SESSION_KEYS.UNLOCKED]: true });
   await updateActionIndicator();
   await configureIdleMonitor();
@@ -201,7 +339,9 @@ async function unlockBrowser() {
     chrome.tabs.query({}),
   ]);
 
+  const windowState = await getWindowLock();
   const restoreTasks = tabs.map(async (tab) => {
+    if (tab.windowId === windowState.gateId) return;
     if (typeof tab.id !== 'number') {
       return;
     }
@@ -229,6 +369,8 @@ async function unlockBrowser() {
       chrome.storage.local.set({ [LOCAL_KEYS.SAVED_URLS]: {} }),
       chrome.storage.session.set({ [SESSION_KEYS.TAB_SLOTS]: {} }),
     ]);
+  });
+  await restoreWindows();
   });
 }
 
@@ -308,31 +450,44 @@ chrome.runtime.onStartup.addListener(async () => {
   await enforceLockAllTabs();
 });
 
-chrome.tabs.onCreated.addListener((tab) => {
-  void lockSingleTab(tab);
+chrome.tabs.onCreated.addListener(() => {
+  void enforceLockAllTabs().catch(() => {});
 });
 
 chrome.tabs.onUpdated.addListener((_tabId, changeInfo, tab) => {
-  if (changeInfo.url || changeInfo.status === 'loading') {
-    void lockSingleTab(tab);
+  if ((changeInfo.url || changeInfo.status === 'loading') && (tab.pendingUrl || tab.url) !== GATE_URL) {
+    void present(async () => {
+      if (!(await isLocked())) return;
+      const state = await getWindowLock();
+      if (tab.windowId === state.gateId) await ensureLockWindow();
+      else await lockSingleTab(tab);
+    }).catch(() => {});
   }
 });
 
 chrome.tabs.onReplaced.addListener(async (addedTabId) => {
   try {
     const tab = await chrome.tabs.get(addedTabId);
-    await lockSingleTab(tab);
+    await present(async () => { await lockSingleTab(tab); });
   } catch {
     // Tab already gone.
   }
 });
 
-chrome.windows.onCreated.addListener(async (win) => {
-  if (!(await isLocked()) || typeof win.id !== 'number') {
-    return;
-  }
-  const tabs = await chrome.tabs.query({ windowId: win.id });
-  await Promise.all(tabs.map((tab) => lockSingleTab(tab)));
+chrome.windows.onCreated.addListener(() => {
+  void enforceLockAllTabs().catch(() => {});
+});
+
+chrome.windows.onFocusChanged.addListener(windowId => {
+  if (windowId !== chrome.windows.WINDOW_ID_NONE) void enforceLockAllTabs().catch(() => {});
+});
+
+chrome.windows.onBoundsChanged.addListener(win => {
+  if (win.state !== 'minimized') void enforceLockAllTabs().catch(() => {});
+});
+
+chrome.windows.onRemoved.addListener(() => {
+  void enforceLockAllTabs().catch(() => {});
 });
 
 chrome.action.onClicked.addListener(async () => {
@@ -342,7 +497,7 @@ chrome.action.onClicked.addListener(async () => {
     return;
   }
   if (await isLocked()) {
-    await enforceLockAllTabs();
+    await enforceLockAllTabs(true);
   } else {
     await lockBrowser();
   }

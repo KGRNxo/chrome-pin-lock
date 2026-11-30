@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "PIN-Sperre",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Sperrt alle Chrome-Fenster und Tabs lokal mit einer 6-stelligen PIN.",
   "permissions": [
     "tabs",

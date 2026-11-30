@@ -3,8 +3,9 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIST_DIR="$ROOT_DIR/dist"
-CWS_ZIP="$DIST_DIR/chrome-pin-lock-cws-v1.0.0.zip"
-LOCAL_ZIP="$DIST_DIR/chrome-pin-lock-v1.0.0.zip"
+VERSION="$(node -p 'require(process.argv[1]).version' "$ROOT_DIR/manifest.json")"
+CWS_ZIP="$DIST_DIR/chrome-pin-lock-cws-v${VERSION}.zip"
+LOCAL_ZIP="$DIST_DIR/chrome-pin-lock-v${VERSION}.zip"
 
 mkdir -p "$DIST_DIR"
 rm -f "$CWS_ZIP" "$LOCAL_ZIP"

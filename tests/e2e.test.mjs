@@ -242,6 +242,8 @@ test('full E2E suite in real Chromium: setup, multi-window lock/unlock, backoff,
     await chrome.launch();
     let { client: sw, extId } = await chrome.connectServiceWorker();
     const lockBase = `chrome-extension://${extId}/lock.html`;
+    const gateUrl = `${lockBase}?gate=1`;
+    const isLockedUrl = url => url === gateUrl || (url || '').startsWith(`${lockBase}?s=`);
 
     const setupTarget = await waitFor(async () => {
       const targets = await chrome.getTargets();
@@ -364,24 +366,31 @@ test('full E2E suite in real Chromium: setup, multi-window lock/unlock, backoff,
     // Verify ALL tabs across ALL windows are redirected to lock.html?s=...
     await waitFor(async () => {
       const tabs = await sw.eval('chrome.tabs.query({})');
-      return tabs.length >= 4 && tabs.every((t) => (t.url || '').startsWith(`${lockBase}?s=`));
+      return tabs.length >= 4 && tabs.every(t => isLockedUrl(t.url)) && tabs.filter(t => t.url === gateUrl).length === 1;
     }, { label: 'all tabs across all windows locked' });
+
+    const lockedWindows = await sw.eval(`chrome.windows.getAll({populate:true, windowTypes:['normal','popup']})`);
+    const gateWindow = lockedWindows.find(w => w.tabs.some(t => t.url === gateUrl));
+    assert.equal(gateWindow.type, 'popup');
+    assert.equal(gateWindow.state, 'fullscreen');
+    assert.ok(lockedWindows.filter(w => w.id !== gateWindow.id).every(w => w.state === 'minimized'));
 
     // Anti-bypass check: navigate a locked tab to /hijack -> must snap back to lock.html WITHOUT losing url1
     await sw.eval(`(async () => {
       const tabs = await chrome.tabs.query({});
-      await chrome.tabs.update(tabs[0].id, { url: ${JSON.stringify(hijackUrl)} });
+      const target = tabs.find(t => t.url.startsWith(${JSON.stringify(lockBase + '?s=')}));
+      await chrome.tabs.update(target.id, { url: ${JSON.stringify(hijackUrl)} });
     })()`);
     await waitFor(async () => {
       const tabs = await sw.eval('chrome.tabs.query({})');
-      return tabs.every((t) => (t.url || '').startsWith(`${lockBase}?s=`));
+      return tabs.every(t => isLockedUrl(t.url)) && tabs.filter(t => t.url === gateUrl).length === 1;
     }, { label: 'hijack navigation snapped back to lock.html' });
 
     // New tab opened while locked -> immediately locked too
-    await sw.eval(`chrome.tabs.create({ url: ${JSON.stringify(newTabUrl)} })`);
+    await sw.eval(`chrome.tabs.create({ windowId: ${lockedWindows.find(w => w.id !== gateWindow.id).id}, url: ${JSON.stringify(newTabUrl)} })`);
     await waitFor(async () => {
       const tabs = await sw.eval('chrome.tabs.query({})');
-      return tabs.length >= 5 && tabs.every((t) => (t.url || '').startsWith(`${lockBase}?s=`));
+      return tabs.length >= 5 && tabs.every(t => isLockedUrl(t.url)) && tabs.filter(t => t.url === gateUrl).length === 1;
     }, { label: 'new tab while locked is immediately locked' });
 
     // 4. Service Worker restart while LOCKED
@@ -400,7 +409,7 @@ test('full E2E suite in real Chromium: setup, multi-window lock/unlock, backoff,
     // Connect to lock.html page -> wakes up a fresh Service Worker!
     const lockedPageTarget = await waitFor(async () => {
       const targets = await chrome.getTargets();
-      return targets.find((t) => t.type === 'page' && t.url.startsWith(`${lockBase}?s=`));
+      return targets.find((t) => t.type === 'page' && t.url === gateUrl);
     }, { label: 'locked page target after SW restart' });
     const lockPage = await chrome.connectTarget(lockedPageTarget);
 
@@ -450,6 +459,10 @@ test('full E2E suite in real Chromium: setup, multi-window lock/unlock, backoff,
       return urls.includes(url1) && urls.includes(url2) && urls.includes(url3) && !urls.some((u) => u.startsWith(lockBase));
     }, { label: 'all original URLs restored across all windows after unlock' });
 
+    const restoredWindows = await sw.eval(`chrome.windows.getAll({populate:true, windowTypes:['normal','popup']})`);
+    assert.equal(restoredWindows.some(w => w.tabs.some(t => t.url === gateUrl)), false);
+    assert.ok(restoredWindows.some(w => w.state !== 'minimized'));
+
     // 5b. Service Worker restart while UNLOCKED -> must stay unlocked!
     sw.close();
     const browserVersion2 = await (await fetch(`http://127.0.0.1:${port}/json/version`)).json();
@@ -494,14 +507,14 @@ test('full E2E suite in real Chromium: setup, multi-window lock/unlock, backoff,
     await waitFor(async () => {
       const tabs = await sw.eval('chrome.tabs.query({})');
       restartTabs = tabs.map((t) => ({ id: t.id, url: t.url, pendingUrl: t.pendingUrl }));
-      return tabs.length >= 2 && tabs.every((t) => (t.url || '').startsWith(`${lockBase}?s=`));
+      return tabs.length >= 2 && tabs.every(t => isLockedUrl(t.url)) && tabs.filter(t => t.url === gateUrl).length === 1;
     }, { label: 'tabs auto-locked after browser restart' }).catch((e) => {
       throw new Error(`${e.message} | tabs=${JSON.stringify(restartTabs)}`);
     });
 
     const restartLockTarget = await waitFor(async () => {
       const targets = await chrome.getTargets();
-      return targets.find((t) => t.type === 'page' && t.url.startsWith(`${lockBase}?s=`));
+      return targets.find((t) => t.type === 'page' && t.url === gateUrl);
     }, { label: 'lock page after restart' });
     const restartLockPage = await chrome.connectTarget(restartLockTarget);
     await waitFor(() => restartLockPage.eval('Boolean(document.getElementById("pin-input")) && !document.getElementById("pin-input").disabled'), { label: 'restart lock input ready' });
@@ -530,10 +543,10 @@ test('full E2E suite in real Chromium: setup, multi-window lock/unlock, backoff,
 
     await waitFor(async () => {
       const tabs = await sw.eval('chrome.tabs.query({})');
-      return tabs.length >= 2 && tabs.every((t) => (t.url || '').startsWith(`${lockBase}?s=`));
+      return tabs.length >= 2 && tabs.every(t => isLockedUrl(t.url)) && tabs.filter(t => t.url === gateUrl).length === 1;
     }, { label: 'all tabs locked before locked-shutdown test' });
 
-    const lockedSessionUrls = await sw.eval('chrome.tabs.query({}).then(ts => ts.map(t => t.url))');
+    const lockedSessionUrls = await sw.eval(`chrome.tabs.query({}).then(ts => ts.map(t => t.url).filter(u => !u.endsWith('?gate=1')))`);
     sw.close();
     await chrome.shutdownCleanly();
     await chrome.launch();
@@ -542,9 +555,11 @@ test('full E2E suite in real Chromium: setup, multi-window lock/unlock, backoff,
     // Re-open the saved lock.html?s=<slot> URLs in the fresh browser process (fresh storage.session + new tabIds).
     await sw.eval(`(async () => {
       const urls = ${JSON.stringify(lockedSessionUrls)};
-      const existing = await chrome.tabs.query({});
+      const windows = await chrome.windows.getAll({windowTypes:['normal']});
+      const win = windows[0] || await chrome.windows.create({type:'normal'});
+      const existing = await chrome.tabs.query({windowId:win.id});
       for (const u of urls) {
-        await chrome.tabs.create({ url: u });
+        await chrome.tabs.create({ windowId:win.id, url:u });
       }
       for (const t of existing) {
         await chrome.tabs.remove(t.id).catch(() => {});
@@ -552,12 +567,12 @@ test('full E2E suite in real Chromium: setup, multi-window lock/unlock, backoff,
     })()`);
     await waitFor(async () => {
       const tabs = await sw.eval('chrome.tabs.query({})');
-      return tabs.length >= 2 && tabs.every((t) => (t.url || '').startsWith(`${lockBase}?s=`));
+      return tabs.length >= 2 && tabs.every(t => isLockedUrl(t.url)) && tabs.filter(t => t.url === gateUrl).length === 1;
     }, { label: 'tabs still locked after locked-shutdown restart' });
 
     const lockedRestartTarget = await waitFor(async () => {
       const targets = await chrome.getTargets();
-      return targets.find((t) => t.type === 'page' && t.url.startsWith(`${lockBase}?s=`));
+      return targets.find((t) => t.type === 'page' && t.url === gateUrl);
     }, { label: 'lock page after locked-shutdown restart' });
     const lockedRestartPage = await chrome.connectTarget(lockedRestartTarget);
     await waitFor(() => lockedRestartPage.eval('Boolean(document.getElementById("pin-input")) && !document.getElementById("pin-input").disabled'), { label: 'locked-restart input ready' });
