@@ -11,7 +11,7 @@ Alle Punkte wurden gegen den aktuellen Quellcode geprüft.
 | **Minimum Permissions** | Erfüllt | Nur `tabs`, `storage`, `idle`. Keine `host_permissions`, kein `<all_urls>`, keine Content-Scripts |
 | **No Remote Code** | Erfüllt | Strikte CSP (`script-src 'self'; object-src 'self'`), kein `eval`, keine externen Skripte/Fonts/CDNs |
 | **User Data Privacy / Limited Use** | Erfüllt | Keine Datenerhebung, keine Übertragung, keine Telemetrie, kein Tracking (`PRIVACY.md`) |
-| **Store-Paket bereinigt** | Erfüllt | `dist/chrome-pin-lock-cws-v1.0.0.zip` enthält ausschließlich Laufzeitdateien der Erweiterung (keine Windows-Skripte, keine Tests, keine Doku) |
+| **Store-Paket bereinigt** | Erfüllt | `dist/chrome-pin-lock-cws-v1.1.0.zip` enthält ausschließlich Laufzeitdateien der Erweiterung (keine Windows-Skripte, keine Tests, keine Doku) |
 | **Store-Grafiken** | Erfüllt | `store/assets/store-icon-128.png` (128×128 PNG, 96×96 Motiv + 16px Rand) + 3 echte Screenshots (`1280×800`, 24-Bit-RGB-PNG ohne Alpha) |
 | **Sichtbarkeit „Nicht gelistet“** | Bereit | Im Developer Dashboard unter *Distribution → Visibility → Unlisted* auswählen |
 
@@ -37,7 +37,7 @@ Alle Punkte wurden gegen den aktuellen Quellcode geprüft.
 
 ## 3. Schritte nach der Veröffentlichung im Chrome Web Store
 
-1. Hochladen von `dist/chrome-pin-lock-cws-v1.0.0.zip` im Chrome Web Store Developer Dashboard.
+1. Hochladen von `dist/chrome-pin-lock-cws-v1.1.0.zip` im Chrome Web Store Developer Dashboard.
 2. Texte aus `store/LISTING-DE.md` (und optional `store/LISTING-EN.md`), Icon `store/assets/store-icon-128.png` und Screenshots `store/assets/screenshot-*.png` hinterlegen.
 3. Sichtbarkeit auf **Nicht gelistet (Unlisted)** setzen und einreichen.
 4. Nach Freigabe die offizielle **32-stellige Erweiterungs-ID** aus der Chrome-Web-Store-URL kopieren und in `windows/store-config.txt` eintragen (oder beim Start von `windows/install-store-windows.cmd` eingeben).
