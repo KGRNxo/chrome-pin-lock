@@ -129,8 +129,9 @@ test('CWS listing summaries and privacy policy meet store limits', () => {
 test('package.sh produces both clean CWS upload ZIP and full local Windows ZIP', () => {
   execFileSync('bash', [path.join(ROOT, 'scripts/package.sh')], { cwd: ROOT });
 
-  const cwsZip = path.join(ROOT, 'dist/chrome-pin-lock-cws-v1.0.0.zip');
-  const localZip = path.join(ROOT, 'dist/chrome-pin-lock-v1.0.0.zip');
+  const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
+  const cwsZip = path.join(ROOT, `dist/chrome-pin-lock-cws-v${version}.zip`);
+  const localZip = path.join(ROOT, `dist/chrome-pin-lock-v${version}.zip`);
   assert.ok(fs.existsSync(cwsZip));
   assert.ok(fs.existsSync(localZip));
 
